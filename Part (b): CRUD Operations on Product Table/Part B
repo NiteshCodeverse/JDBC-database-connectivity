@@ -1,0 +1,96 @@
+import java.sql.*;
+import java.util.Scanner;
+
+public class PartB_CRUDProduct {
+    private static final String URL = "jdbc:mysql://localhost:3306/database_name";
+    private static final String USER = "root";
+    private static final String PASS = "password";
+
+    public static void main(String[] args) {
+        try (Connection conn = DriverManager.getConnection(URL, USER, PASS);
+             Scanner sc = new Scanner(System.in)) {
+
+            conn.setAutoCommit(false); // Start transaction
+
+            while (true) {
+                System.out.println("\n1. Add Product\n2. View Products\n3. Update Product\n4. Delete Product\n0. Exit");
+                int choice = sc.nextInt();
+                sc.nextLine();
+
+                switch (choice) {
+                    case 1 -> { // Create
+                        System.out.print("Enter name: ");
+                        String name = sc.nextLine();
+                        System.out.print("Enter price: ");
+                        double price = sc.nextDouble();
+
+                        String sql = "INSERT INTO product(name, price) VALUES (?, ?)";
+                        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                            ps.setString(1, name);
+                            ps.setDouble(2, price);
+                            ps.executeUpdate();
+                            conn.commit();
+                            System.out.println("Product added successfully.");
+                        }
+                    }
+                    case 2 -> { // Read
+                        String sql = "SELECT * FROM product";
+                        try (Statement stmt = conn.createStatement();
+                             ResultSet rs = stmt.executeQuery(sql)) {
+                            System.out.println("ID\tName\tPrice");
+                            while (rs.next()) {
+                                System.out.println(rs.getInt("id") + "\t" + rs.getString("name") + "\t" + rs.getDouble("price"));
+                            }
+                        }
+                    }
+                    case 3 -> { // Update
+                        System.out.print("Enter product ID to update: ");
+                        int id = sc.nextInt();
+                        sc.nextLine();
+                        System.out.print("Enter new name: ");
+                        String name = sc.nextLine();
+                        System.out.print("Enter new price: ");
+                        double price = sc.nextDouble();
+
+                        String sql = "UPDATE product SET name=?, price=? WHERE id=?";
+                        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                            ps.setString(1, name);
+                            ps.setDouble(2, price);
+                            ps.setInt(3, id);
+                            int updated = ps.executeUpdate();
+                            if (updated > 0) {
+                                conn.commit();
+                                System.out.println("Product updated successfully.");
+                            } else {
+                                System.out.println("Product not found.");
+                            }
+                        }
+                    }
+                    case 4 -> { // Delete
+                        System.out.print("Enter product ID to delete: ");
+                        int id = sc.nextInt();
+                        String sql = "DELETE FROM product WHERE id=?";
+                        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                            ps.setInt(1, id);
+                            int deleted = ps.executeUpdate();
+                            if (deleted > 0) {
+                                conn.commit();
+                                System.out.println("Product deleted successfully.");
+                            } else {
+                                System.out.println("Product not found.");
+                            }
+                        }
+                    }
+                    case 0 -> {
+                        System.out.println("Exiting...");
+                        return;
+                    }
+                    default -> System.out.println("Invalid choice!");
+                }
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+}
